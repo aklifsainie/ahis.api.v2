@@ -332,7 +332,7 @@ public sealed class IdentityPolicyTest
     }
 
     [Fact]
-    public async Task PermissionCatalogAppliesAuthenticatedSecurityRateLimit()
+    public async Task PermissionCatalogAppliesProductionAdminReadRateLimit()
     {
         await using var host = new IdentityPolicyHost();
         await host.InitializeAsync();
@@ -348,6 +348,8 @@ public sealed class IdentityPolicyTest
         using var limited = await client.GetAsync("/api/admin/identity/permissions");
 
         limited.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        limited.Headers.RetryAfter?.Delta.Should().NotBeNull();
+        limited.Headers.RetryAfter.Should().NotBeNull();
     }
 
     [Theory]
