@@ -17,4 +17,4 @@ The Country example is `FullyQualifiedName~ahis.template.test.TestFeatures.Count
 
 For the security-policy and concurrency suite, use `--filter "FullyQualifiedName~IdentityPolicy|FullyQualifiedName~IdentityConcurrency"`. The 2026-09-30 run passed 32 focused tests and 94 solution tests on SQL Server 2019 LocalDB `15.0.4382.1`.
 
-`IdentityConcurrencyTest` also contains effective-Superadmin races for two disables, disable versus role replacement, and self-deactivation versus role replacement. These new cases require disposable SQL Server LocalDB fixtures; compilation alone does not verify their transaction interleavings.
+`IdentityConcurrencyTest` also contains effective-Superadmin races for two disables, disable versus role replacement, and self-deactivation versus role replacement. These cases passed on disposable SQL Server LocalDB on 2026-12-17.

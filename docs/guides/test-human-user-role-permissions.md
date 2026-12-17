@@ -102,4 +102,4 @@ dotnet build .\AhisApiTemplate.sln --no-restore
 dotnet test .\AhisApiTemplate.sln --no-build --no-restore
 ```
 
-The current focused suite uses disposable SQL Server LocalDB databases and covers role-permission replacement, no-op behavior, validation, protected roles, and assigned-user invalidation. HTTP policy and authorization coverage remain pending.
+The current focused suite uses disposable SQL Server LocalDB databases and covers role-permission replacement, no-op behavior, validation, protected roles, and assigned-user invalidation. See the [Identity security runbook](identity-security-test-runbook.md) for HTTP authorization coverage.

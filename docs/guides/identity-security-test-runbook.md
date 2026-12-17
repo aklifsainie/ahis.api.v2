@@ -1,6 +1,16 @@
 # Identity security policy and concurrency test runbook
 
-Last verified: 2026-09-30. Blueprint: [Identity security pending verification](../blueprints/2026-09-30-identity-security-pending-verification.md).
+## 2026-12-17 verification
+
+The solution build passed. All 122 tests passed on the final run with disposable LocalDB 17.0.4025.3. The preceding run had three intermittent failures in Country read permission, role replacement and cross-demotion. Their cause remains unconfirmed.
+
+The [JWT alignment](../blueprints/2026-12-17-identity-jwt-alignment.md) restored proof validation. Tests cover HTTP denial on four API-client mutations and both credential interventions, plus concurrent Superadmin changes. The [MFA regression](../blueprints/2026-12-17-admin-mfa-recovery-codes.md) verifies that reset removes outstanding recovery codes. Both credential interventions revoke the target session in service tests.
+
+Development passkey tests check registration and sign-in options against the stored challenge hashes. Browser authenticator completion, target migration history and production rollout remain outside this LocalDB verification.
+
+## Original 2026-09-30 verification
+
+[Identity security pending verification](../blueprints/2026-09-30-identity-security-pending-verification.md)
 
 ## Prerequisites and isolation
 

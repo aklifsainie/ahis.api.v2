@@ -1059,8 +1059,10 @@ namespace ahis.template.identity.Services
             {
                 var disabled = await _userManager.SetTwoFactorEnabledAsync(target, false);
                 var reset = disabled.Succeeded ? await _userManager.ResetAuthenticatorKeyAsync(target) : IdentityResult.Failed();
-                var clearedRecoveryCodes = reset.Succeeded && await _userManager.CountRecoveryCodesAsync(target) == 0;
-                if (!disabled.Succeeded || !reset.Succeeded || !clearedRecoveryCodes)
+                if (!reset.Succeeded)
+                    return false;
+                var recoveryCodes = await _userManager.GenerateNewTwoFactorRecoveryCodesAsync(target, 0);
+                if (recoveryCodes is null || await _userManager.CountRecoveryCodesAsync(target) != 0)
                     return false;
                 target.AuthenticatorKey = null;
                 target.AuthenticatorUri = null;
