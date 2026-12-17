@@ -13,7 +13,7 @@ namespace ahis.template.api.Controllers.v1
     [Route("api/apiclient")]
     [ApiController]
     [Authorize(Policy = "ApiClientAdminPolicy")]
-    [EnableRateLimiting("AuthenticatedSecurityPolicy")]
+    [EnableRateLimiting("AdminWritePolicy")]
     public class ApiClientController : ControllerBase
     {
         private readonly IApiClientService _apiClientService;

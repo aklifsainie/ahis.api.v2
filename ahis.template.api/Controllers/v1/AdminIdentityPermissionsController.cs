@@ -25,7 +25,7 @@ public sealed class AdminIdentityPermissionsController : ControllerBase
     /// </remarks>
     [HttpGet]
     [Authorize(Policy = "IdentityRoleReadPolicy")]
-    [EnableRateLimiting("AuthenticatedSecurityPolicy")]
+    [EnableRateLimiting("AdminReadPolicy")]
     [ProducesResponseType(typeof(ResponseDto<AdminPermissionCatalogVM>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]

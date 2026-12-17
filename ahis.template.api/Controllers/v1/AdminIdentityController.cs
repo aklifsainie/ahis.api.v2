@@ -31,7 +31,7 @@ public sealed class AdminIdentityController : BaseApiController
     /// </remarks>
     [HttpGet("{userId}/security-state")]
     [Authorize(Policy = "IdentityAdminSecurityReadPolicy")]
-    [EnableRateLimiting("AuthenticatedSecurityPolicy")]
+    [EnableRateLimiting("AdminReadPolicy")]
     [ProducesResponseType(typeof(ResponseDto<AdminUserSecurityStateResponseVM>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -56,7 +56,7 @@ public sealed class AdminIdentityController : BaseApiController
     /// </remarks>
     [HttpPost("{userId}/revoke-sessions")]
     [Authorize(Policy = "IdentityAdminSessionRevocationPolicy")]
-    [EnableRateLimiting("AuthenticatedSecurityPolicy")]
+    [EnableRateLimiting("AdminWritePolicy")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -101,7 +101,7 @@ public sealed class AdminIdentityController : BaseApiController
     /// </remarks>
     [HttpPost("{userId}/unlock")]
     [Authorize(Policy = "IdentityAdminUserUnlockPolicy")]
-    [EnableRateLimiting("AuthenticatedSecurityPolicy")]
+    [EnableRateLimiting("AdminWritePolicy")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -132,7 +132,7 @@ public sealed class AdminIdentityController : BaseApiController
     /// <summary>Places an administrative security hold on an eligible account.</summary>
     [HttpPost("{userId}/disable")]
     [Authorize(Policy = "IdentityAdminUserAccessPolicy")]
-    [EnableRateLimiting("AuthenticatedSecurityPolicy")]
+    [EnableRateLimiting("AdminWritePolicy")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -146,7 +146,7 @@ public sealed class AdminIdentityController : BaseApiController
     /// <summary>Closes an active administrative security hold without changing other account state.</summary>
     [HttpPost("{userId}/enable")]
     [Authorize(Policy = "IdentityAdminUserAccessPolicy")]
-    [EnableRateLimiting("AuthenticatedSecurityPolicy")]
+    [EnableRateLimiting("AdminWritePolicy")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -160,7 +160,7 @@ public sealed class AdminIdentityController : BaseApiController
     /// <summary>Resets an eligible user's authenticator and recovery codes.</summary>
     [HttpPost("{userId}/reset-mfa")]
     [Authorize(Policy = "IdentityAdminUserAccessPolicy")]
-    [EnableRateLimiting("AuthenticatedSecurityPolicy")]
+    [EnableRateLimiting("AdminWritePolicy")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -174,7 +174,7 @@ public sealed class AdminIdentityController : BaseApiController
     /// <summary>Requires an eligible user to complete the password reset flow before signing in.</summary>
     [HttpPost("{userId}/require-password-reset")]
     [Authorize(Policy = "IdentityAdminUserAccessPolicy")]
-    [EnableRateLimiting("AuthenticatedSecurityPolicy")]
+    [EnableRateLimiting("AdminWritePolicy")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -220,7 +220,7 @@ public sealed class AdminIdentityController : BaseApiController
     /// <summary>Gets direct Identity-role assignments for a user.</summary>
     [HttpGet("{userId}/roles")]
     [Authorize(Policy = "IdentityRoleReadPolicy")]
-    [EnableRateLimiting("AuthenticatedSecurityPolicy")]
+    [EnableRateLimiting("AdminReadPolicy")]
     [ProducesResponseType(typeof(ResponseDto<List<AdminUserRoleVM>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetRoles(string userId)
     {
@@ -232,7 +232,7 @@ public sealed class AdminIdentityController : BaseApiController
     /// <summary>Replaces a user's complete direct Identity-role assignment set.</summary>
     [HttpPut("{userId}/roles")]
     [Authorize(Policy = "IdentityRoleAssignmentPolicy")]
-    [EnableRateLimiting("AuthenticatedSecurityPolicy")]
+    [EnableRateLimiting("AdminWritePolicy")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> ReplaceRoles(string userId, [FromBody] RoleIdsBody body,
         [FromHeader(Name = "X-Step-Up-Proof")] string? stepUpProof)
