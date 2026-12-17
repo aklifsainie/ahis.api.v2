@@ -6,7 +6,7 @@ This document tracks proposed security work for user identity, authentication, s
 
 This is a backlog, not an approved implementation blueprint. Any item that changes a public API, authorization, security behavior, Identity persistence, schema, dependencies, or production configuration requires an approved change blueprint before implementation.
 
-Last reviewed against source: 2026-10-15. Database application status is based on user reports, not independent inspection.
+Last reviewed against source on 2026-12-17. Implementation status describes the repository. Target database history and browser passkey ceremonies remain unverified.
 
 ## Ownership boundary
 
@@ -60,7 +60,7 @@ These should be addressed before exposing broader session-management or recovery
 - [x] Include a SecurityStamp-derived version in issued access tokens and validate it on authenticated requests.
 - [x] Make existing password change, password reset, MFA disable, and internal revoke-all/replay handling invalidate existing access tokens and refresh tokens.
 - [x] Require the same invalidation in MFA-reset, email-change, and account-deactivation workflows.
-- [x] Record authoritative Identity restriction provenance and deny holds or unclassified legacy restrictions across login, refresh, bearer, two-factor, and step-up validation (2026-09-25; migration generated and source-reviewed; current database application status not independently verified). Administrative hold placement, release, and legacy classification remain internal-only pending their separately approved operation/endpoints.
+- [x] Record authoritative Identity restriction provenance and deny holds or unclassified legacy restrictions across login, refresh, bearer, two-factor, and step-up validation (2026-09-25; migration generated and source-reviewed; current database application status not independently verified). Disable and enable manage administrative holds. Legacy classification remains internal.
 - [x] Apply the same active, deleted, lockout, and security-version checks during refresh-token rotation.
 - [x] Adopt immediate access-token revocation through per-request version validation.
 
@@ -72,7 +72,7 @@ Implementation evidence (2026-09-21): bearer validation checks `IsActive`, `IsDe
 - [x] Introduce a non-sequential, opaque public session identifier. (2026-09-21)
 - [x] Record token family or parent/replacement relationships for replay detection. (2026-09-21)
 - [x] Record session creation, last-used, expiry, and revocation information. (2026-09-21)
-- [x] Decide whether to store bounded device name, client type, IP-derived information, and user-agent information. Device and network metadata are deferred pending a product privacy and retention policy. (2026-09-21)
+- [x] Closed by owner decision on 2026-12-17. Keep refresh sessions free of device, network and location metadata.
 - [x] Define retention and cleanup for expired and revoked sessions. Hashed token rows are retained for at least seven days after expiry; parent rows remain until their replacement history is removed. Ended sessions are retained for at least 30 days after expiry or revocation and are deleted only after their token rows. A hosted cleanup service removes at most 500 token rows and 500 session rows per daily run. (2026-09-21)
 - [x] Add and review an `IdentityContext` migration; never apply it as routine verification. [`ReplaceRefreshTokensWithHashedSessionModel`](../../ahis.template.identity/Migrations/20260921074330_ReplaceRefreshTokensWithHashedSessionModel.cs) clears legacy raw-token rows before adding the required hash/session columns, so deployment requires users to sign in again. The migration was generated and source-reviewed; current database application status was not independently verified. (2026-09-21)
 
@@ -122,7 +122,7 @@ Implementation evidence (2026-09-22): [`AccountController`](../../ahis.template.
   - [x] Return opaque session ID, creation time, last-used time, expiry, and current-session indicator.
   - [x] Never return raw or hashed refresh-token values.
   - [x] Return only sessions owned by the authenticated user.
-  - [ ] Bounded device, IP, and location metadata remain deferred pending a product privacy and retention policy.
+  - [x] Retain lifecycle fields only, per the owner decision on 2026-12-17.
 
 Implementation evidence (2026-09-22): [`AccountController`](../../ahis.template.api/Controllers/v1/AccountController.cs) exposes the authenticated, rate-limited paginated endpoint. [`AccountService`](../../ahis.template.identity/Services/AccountService.cs) projects active owner sessions from `IdentityContext` without token values. New access tokens carry the existing opaque session public ID so the current row can be identified; older access tokens have no current-session indicator until refreshed or replaced by a new login. [`GetActiveSessionsQueryHandlerTest`](../../ahis.template.test/TestFeatures/AccountFeature/GetActiveSessionsQueryHandlerTest.cs) covers principal routing, pagination bounds, response projection, and audit routing.
 
@@ -225,10 +225,10 @@ All administrative endpoints require a dedicated administrative authorization po
   - [x] Requires bearer-authenticated `IdentityAdminUserUnlockPolicy`, current Superadmin role membership, the authenticated-security rate limit, and a five-minute actor-bound step-up proof. Self-unlock is rejected.
   - [x] Closes only a current `OrdinaryLockout` provenance row that agrees with Identity's future `LockoutEnd`; holds, unclassified restrictions, legacy mismatches, expired lockouts, inactive/deleted targets, and disabled lockout are refused. A clean target without a restriction or `LockoutEnd` is idempotent.
   - [x] An actual unlock clears the lockout end and failed count, retains the closed provenance record with actor/time, atomically invalidates target credential state, and attempts a generic notification and redacted actor/target audit after commit.
-- [x] `POST /api/admin/identity/users/{userId}/disable` (2026-10-15; source implemented, relational races authored but not run)
-- [x] `POST /api/admin/identity/users/{userId}/enable` (2026-10-15; source implemented, relational races authored but not run)
-- [ ] `POST /api/admin/identity/users/{userId}/reset-mfa`
-- [ ] `POST /api/admin/identity/users/{userId}/require-password-reset`
+- [x] `POST /api/admin/identity/users/{userId}/disable` (2026-10-15; implemented, see December verification below)
+- [x] `POST /api/admin/identity/users/{userId}/enable` (2026-10-15; implemented, see December verification below)
+- [x] `POST /api/admin/identity/users/{userId}/reset-mfa`
+- [x] `POST /api/admin/identity/users/{userId}/require-password-reset`
 
 Administrative responses must never contain password hashes, authenticator secrets, raw recovery codes, raw refresh tokens, reset tokens, signing keys, or unmasked sensitive audit values.
 
@@ -246,7 +246,7 @@ Role management should remain in the Identity boundary and use `RoleManager<Iden
 - [x] Define a secure first-administrator bootstrap process that is unavailable after bootstrap: an existing active, confirmed, unrestricted user is selected by deployment configuration and guarded by `IdentityRoleBootstrapState`.
 - [x] Prevent deletion or unsafe renaming of protected system roles.
 - [x] Prevent removal of the last effective administrator during direct role replacement; synchronized cross-demotion tests passed on SQL Server 2019 LocalDB on 2026-09-30. Other interleavings and deployment engines remain unverified.
-- [x] Coordinate role replacement, administrative disable, and self-deactivation with transaction-owned SQL Server `sp_getapplock` resource `ahis:effective-superadmin` (2026-10-15). New relational tests cover two disables, disable versus role replacement, and self-deactivation versus role replacement; they were compiled but not run because this task prohibited fixture creation and database connections.
+- [x] Coordinate role replacement, administrative disable, and self-deactivation with transaction-owned SQL Server `sp_getapplock` resource `ahis:effective-superadmin` (2026-10-15). New relational tests cover two disables, disable versus role replacement, and self-deactivation versus role replacement; these cases passed on disposable LocalDB on 2026-12-17.
 - [x] Prohibit administrators from changing their own direct role set.
 - [x] Invalidate affected users' token/session state after direct membership changes and assigned-role renames.
 - [x] Consolidate the Identity role store: the configured role type maps to `IdentityRole`, with user-role and role-claim relationships referencing it. The user reports applying `ConsolidateIdentityRoleStore` on 2026-09-29; other environments require their own inventory.
@@ -307,16 +307,16 @@ The approved human-user permission model adds these endpoints alongside roles:
 
 Do not provide a general-purpose endpoint that lets administrators write arbitrary claims. Claim types and values should be constrained by a server-owned catalog.
 
-## P3 — Optional passkey/WebAuthn support
+## P3 — Development passkeys
 
-This is a separate initiative because it requires credential persistence, dependency review, relying-party configuration, origin validation, migrations, browser ceremony handling, and recovery-policy decisions.
+Development-only scope confirmed by the owner on 2026-12-17. [PasskeyService](../../ahis.template.identity/Services/PasskeyService.cs) limits ceremonies to local development. Browser validation remains outstanding.
 
-- [ ] `POST /api/account/passkeys/registration-options`
-- [ ] `POST /api/account/passkeys/registration-complete`
-- [ ] `GET /api/account/passkeys`
-- [ ] `DELETE /api/account/passkeys/{credentialId}`
-- [ ] `POST /api/authentication/passkeys/options`
-- [ ] `POST /api/authentication/passkeys/complete`
+- [x] `POST /api/account/passkeys/registration-options`
+- [x] `POST /api/account/passkeys/registration-complete`
+- [x] `GET /api/account/passkeys`
+- [x] `DELETE /api/account/passkeys/{credentialId}`
+- [x] `POST /api/authentication/passkeys/options`
+- [x] `POST /api/authentication/passkeys/complete`
 
 ## Cross-cutting definition of done
 
@@ -338,7 +338,7 @@ Apply this checklist to each future endpoint separately; the unchecked boxes her
 
 ## Progress record
 
-Add one row when an item moves beyond backlog status.
+All scoped endpoint rows are accounted for as of 2026-12-17. See the [December verification record](../guides/identity-security-test-runbook.md) for regression results and remaining verification limits.
 
 | Item                                   | Status      | Blueprint           | Completed  | Evidence/notes                                                                                                                                                                                                                                                                                                                                                                                          |
 | -------------------------------------- | ----------- | ------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -347,7 +347,7 @@ Add one row when an item moves beyond backlog status.
 | P0 existing endpoint hardening | Implemented in source; deployment unverified | Approved 2026-09-21 | 2026-09-21 | Purpose-bound password setup, protected 2FA challenge, canonical refresh cookie, and public rate limits exist. `RemoveApplicationUserRecoveryCodes` application was not independently verified. |
 | Step-up authentication                 | Implemented | Approved 2026-09-21 | 2026-09-21 | Five-minute proof bound to the user and current security version                                                                                                                                                                                                                                                                                                                                        |
 | Revoke every session                   | Implemented | Approved 2026-09-22 | 2026-09-22 | [`AccountController`](../../ahis.template.api/Controllers/v1/AccountController.cs) revokes the authenticated user's current and other sessions with a step-up proof; the Identity security version invalidates access tokens and proofs. EF Core references were aligned to `8.0.22` after a mixed-version runtime failure. The 2026-09-30 LocalDB suite passed the tested refresh/revoke-all race; broader interleavings remain unverified. |
-| View active sessions                   | Implemented (metadata deferred) | Approved 2026-09-22 | 2026-09-22 | Authenticated, paginated owner-only listing of active sessions; access-token session claim identifies the current row. Device, IP, and location collection remain deferred pending privacy and retention policy. |
+| View active sessions                   | Implemented (metadata excluded) | Approved 2026-09-22 | 2026-09-22 | Authenticated, paginated owner-only listing of active sessions; access-token session claim identifies the current row. Device, IP, and location collection excluded by owner decision on 2026-12-17. |
 | Revoke one session | Implemented | — | 2026-09-22 | `DELETE /api/account/sessions/{sessionId}` is implemented in [AccountController](../../ahis.template.api/Controllers/v1/AccountController.cs) and [AccountService](../../ahis.template.identity/Services/AccountService.cs); [handler tests](../../ahis.template.test/TestFeatures/AccountFeature/RevokeSessionCommandHandlerTest.cs) cover routing and proof forwarding. |
 | Security summary | Implemented | — | 2026-09-22 | `GET /api/account/security-summary` is implemented in [AccountController](../../ahis.template.api/Controllers/v1/AccountController.cs) and [AccountService](../../ahis.template.identity/Services/AccountService.cs); [handler tests](../../ahis.template.test/TestFeatures/AccountFeature/GetSecuritySummaryQueryHandlerTest.cs) cover projection and routing. |
 | Regenerate recovery codes              | Implemented | Approved 2026-09-22 | 2026-09-22 | Authenticated step-up-protected regeneration returns recovery codes once, replaces the Identity token-store values, emits a no-store response, and sends a best-effort security notification. |
@@ -355,18 +355,18 @@ Add one row when an item moves beyond backlog status.
 | Verified email change                  | Implemented | Approved 2026-09-21 | 2026-09-21 | Uses Identity change-email token and invalidates credentials at confirmation                                                                                                                                                                                                                                                                                                                            |
 | Account deactivation                   | Implemented | Approved 2026-09-21 | 2026-09-21 | Inactive and soft-delete state with no self-service reversal                                                                                                                                                                                                                                                                                                                                            |
 | Account recovery | Implemented in source; deployment unverified | Approved 2026-09-22 | 2026-09-22 | Recovery start and completion are implemented. `AddAccountRecovery` exists; its application and required configuration were not independently verified in the target database. |
-| Administrative Identity controls       | Partially implemented | Approved 2026-09-25; disable/enable approved 2026-10-15 | 2026-10-15 | Security-state read, session revocation, unlock, and the newly implemented disable/enable routes use bearer Superadmin policies and service-owned Identity transactions. Disable/enable require step-up, write or close only administrative-hold provenance, invalidate target security/session state, and attempt fixed-action audit plus generic notification after commit. Disable coordinates with role replacement and account deactivation through transaction-owned SQL Server `sp_getapplock`. The new relational races were compiled but not run; MFA reset and required-password-reset remain open. |
+| Administrative Identity controls | Implemented in source | [Controls plan](../blueprints/2026-10-14-complete-admin-controls-and-passkeys.md) | 2026-10-15 | [Admin controller](../../ahis.template.api/Controllers/v1/AdminIdentityController.cs) and [AccountService](../../ahis.template.identity/Services/AccountService.cs) include MFA reset and required password reset. See [verification](../guides/identity-security-test-runbook.md) for limits. |
 | Role-store consolidation | Implemented in source; user-reported applied | [2026-09-29 revision](../blueprints/2026-09-29-rbac-role-store-consolidation-revision.md) | 2026-09-29 | `IdentityRole` is the single configured role entity and table; the guarded migration was reported applied to one database, without independent inspection. |
 | RBAC foundation and bootstrap | Implemented in source; user-reported migration applied | [2026-09-29 foundation](../blueprints/2026-09-29-rbac-foundation-bootstrap.md) | 2026-09-29 | Protected `Superadmin` and `User` roles, three dedicated bearer policies, durable one-time bootstrap marker, and existing-user promotion are implemented. The user reports successful database application and bootstrap testing. |
 | User role management | Implemented in source; manually and automatically verified in selected cases | [2026-09-30 human permissions](../blueprints/2026-09-29-p2-human-user-permissions.md) | 2026-09-30 | Role catalog, direct assignments, and custom-role `country.read`/`country.write` permissions use the dedicated Identity service. Permission writes require bearer Superadmin authorization, actor-bound step-up proof, and role ETag; they invalidate assigned users' access and refresh sessions and audit sorted permission deltas. The user reports successful execution of the human-user permission runbook. The 2026-09-30 [test runbook](../guides/identity-security-test-runbook.md) records passing HTTP policy, JWT provenance/invalidation, and selected LocalDB demotion/permission races; other interleavings remain unverified. |
 | Identity security policy/concurrency verification | Selected cases verified on LocalDB | [Approved 2026-09-30](../blueprints/2026-09-30-identity-security-pending-verification.md) | 2026-09-30 | [Runbook](../guides/identity-security-test-runbook.md): 32 focused and 94 full-suite tests passed on SQL Server 2019 LocalDB 15.0.4382.1. No deployed database, alternate SQL Server engine, or all possible race schedules were verified. |
-| Passkey/WebAuthn support               | Optional    | —                   | —          | Separate initiative                                                                                                                                                                                                                                                                                                                                                                                     |
+| Passkey/WebAuthn support | Development only | [Migration plan](../blueprints/2026-10-15-identity-passkeys-and-password-intervention-migration-r2.md) | 2026-10-15 | [Account](../../ahis.template.api/Controllers/v1/AccountController.cs) and [Authentication](../../ahis.template.api/Controllers/v1/AuthenticationController.cs) expose six routes. [Migration](../../ahis.template.identity/Migrations/20261015014043_AddPasskeyCredentialsAndPasswordResetState.cs) generated for passkeys and password reset state. |
 
 ## Source observations behind this backlog
 
 - [`Program.cs`](../../ahis.template.api/Program.cs) validates JWT issuer, audience, lifetime, signing key, user existence, active/deleted state, lockout, and a SecurityStamp-derived version.
 - [`AuthenticationService`](../../ahis.template.identity/Services/AuthenticationService.cs) rotates hash-addressed refresh tokens, preserves parent relationships, updates session activity, and invalidates user token state on replay; refresh validation enforces the same account state and stored security version.
-- [`RefreshToken`](../../ahis.template.identity/Models/Entities/RefreshToken.cs) stores only a SHA-256 hash and links each token to a random-public-ID session and, after rotation, its parent token. Device and network metadata remain intentionally absent pending product policy.
+- [`RefreshToken`](../../ahis.template.identity/Models/Entities/RefreshToken.cs) stores only a SHA-256 hash and links each token to a random-public-ID session and, after rotation, its parent token. Device and network metadata remain intentionally absent by owner decision.
 - [`AccountService`](../../ahis.template.identity/Services/AccountService.cs) invalidates sessions after password change and authenticator disable; JWT validation consumes the resulting version.
 - [`AccountController`](../../ahis.template.api/Controllers/v1/AccountController.cs) exposes initial password setup publicly only through a purpose-bound token flow; callers cannot select an account by user ID alone.
 - [`AuthenticationController`](../../ahis.template.api/Controllers/v1/AuthenticationController.cs) no longer exposes token encode/decode or account-state diagnostic routes.

@@ -15,6 +15,6 @@ The module owns API clients, generated API keys, permission claims, validation, 
 
 API-client administration requires a bearer-authenticated current `Superadmin` and an actor-bound `X-Step-Up-Proof`; API keys cannot administer clients. Mutations write redacted `AuditLog` rows in the same application transaction. The direct controller-service path remains a local variation, not the default pattern.
 
-Country traffic uses the client's persisted `RateLimitPerMinute` as a per-instance, per-client sliding-window quota shared by that client's keys. Invalid stored limits fail key authentication. `LastUsedAt` is best-effort telemetry, updated at most once per minute, and a tracking write failure does not reject a valid key. There are no committed HTTP integration tests.
+Country traffic uses the client's persisted `RateLimitPerMinute` as a per-instance, per-client sliding-window quota shared by that client's keys. Invalid stored limits fail key authentication. `LastUsedAt` is best-effort telemetry, updated at most once per minute, and a tracking write failure does not reject a valid key. IdentityPolicyTest covers HTTP denial for anonymous users, ordinary bearer users and API keys on all four administration routes. The host uses a test API-key validator.
 
 These are observed implementation facts. See the local `AGENTS.md` and [security guidance](../architecture/authentication-authorization.md).

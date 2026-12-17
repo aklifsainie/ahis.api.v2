@@ -199,4 +199,4 @@ dotnet build .\AhisApiTemplate.sln --no-restore
 dotnet test .\AhisApiTemplate.sln --no-build --no-restore
 ```
 
-The focused tests use disposable SQL Server LocalDB databases and cover audit metadata, changed/no-op replacement, and rollback when target token invalidation fails. They do not yet cover HTTP authorization or concurrent Superadmin demotion; those gaps remain recorded in the backlog.
+The focused tests use disposable SQL Server LocalDB databases and cover audit metadata, changed/no-op replacement, and rollback when target token invalidation fails. See the [Identity security runbook](identity-security-test-runbook.md) for HTTP authorization and concurrent Superadmin demotion coverage.

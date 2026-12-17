@@ -17,14 +17,14 @@ public class AccountSecurityProofServiceTest
     {
         var user = new ApplicationUser { Id = "user-1", SecurityStamp = "security-stamp" };
         var tokenState = new Mock<IIdentityTokenStateService>();
+        tokenState.Setup(service => service.IsEligible(user)).Returns(true);
         tokenState.Setup(service => service.GetSecurityVersion(user)).Returns("version-1");
         tokenState.Setup(service => service.ValidateAsync(user.Id, "version-1", It.IsAny<CancellationToken>())).ReturnsAsync(true);
         var service = CreateService(tokenState.Object);
 
         var proof = await service.CreateAsync(user);
-        var token = new JwtSecurityTokenHandler().ReadJwtToken(proof.Value);
-
         proof.IsSuccess.Should().BeTrue();
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(proof.Value);
         token.Claims.Should().Contain(claim =>
             claim.Type == IIdentityTokenStateService.TokenUseClaim && claim.Value == "step-up");
         (await service.IsValidAsync(user.Id, proof.Value)).Should().BeTrue();

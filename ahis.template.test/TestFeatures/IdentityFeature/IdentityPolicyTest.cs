@@ -20,6 +20,76 @@ namespace ahis.template.test.TestFeatures.IdentityFeature;
 public sealed class IdentityPolicyTest
 {
     [Fact]
+    public async Task DevelopmentPasskeyOptionsPersistSeparateBoundAndAnonymousChallenges()
+    {
+        await using var host = new IdentityPolicyHost();
+        await host.InitializeAsync();
+        await host.AddUserAsync("passkey-owner");
+        var owner = await host.GetUserIdAsync("passkey-owner");
+        using var scope = host.Services.CreateScope();
+        var environment = Mock.Of<IHostEnvironment>(env => env.EnvironmentName == Environments.Development);
+        var service = ActivatorUtilities.CreateInstance<PasskeyService>(scope.ServiceProvider, environment);
+        var registration = await service.RegistrationOptionsAsync(owner, "127.0.0.1", CancellationToken.None);
+        var login = await service.AuthenticationOptionsAsync("127.0.0.1", CancellationToken.None);
+        registration.IsSuccess.Should().BeTrue();
+        login.IsSuccess.Should().BeTrue();
+
+        var context = scope.ServiceProvider.GetRequiredService<IdentityContext>();
+        var rows = await context.PasskeyCeremonies.AsNoTracking().ToListAsync();
+        rows.Should().HaveCount(2);
+        rows.Single(row => row.UserId == owner).SecurityVersion.Should().NotBeNullOrEmpty();
+        rows.Single(row => row.UserId == null).SecurityVersion.Should().BeNull();
+        foreach (var options in new[] { registration.Value, login.Value })
+        {
+            var challenge = options.Options.GetProperty("challenge").GetString()!;
+            var bytes = Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlDecode(challenge);
+            var hash = System.Security.Cryptography.SHA256.HashData(bytes);
+            var row = rows.Single(item => item.ChallengeHash.SequenceEqual(hash));
+            row.OptionsJson.Contains(challenge, StringComparison.Ordinal).Should().BeFalse();
+            row.ConsumedAtUtc.Should().BeNull();
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AdminCredentialChangesRevokeTargetSessions(bool resetMfa)
+    {
+        await using var host = new IdentityPolicyHost();
+        await host.InitializeAsync();
+        await host.AddUserAsync("actor");
+        var actor = await host.GetUserIdAsync("actor");
+        await host.AssignRoleAsync(actor, IdentityRoleNames.Superadmin);
+        var proof = await host.CreateProofAsync(actor);
+        var (_, session) = await host.AddUserAsync("target");
+        var target = await host.GetUserIdAsync("target");
+        using var scope = host.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        if (resetMfa)
+        {
+            var user = (await users.FindByIdAsync(target))!;
+            (await users.SetTwoFactorEnabledAsync(user, true)).Succeeded.Should().BeTrue();
+            (await users.GenerateNewTwoFactorRecoveryCodesAsync(user, 2)).Should().HaveCount(2);
+        }
+
+        var account = scope.ServiceProvider.GetRequiredService<IAccountService>();
+        var result = resetMfa
+            ? await account.ResetAdminUserMfaAsync(actor, target, proof, CancellationToken.None)
+            : await account.RequireAdminUserPasswordResetAsync(actor, target, proof, CancellationToken.None);
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().Be(AdminUserControlOutcome.Changed);
+
+        using var check = host.Services.CreateScope();
+        var context = check.ServiceProvider.GetRequiredService<IdentityContext>();
+        var persisted = await context.Users.SingleAsync(user => user.Id == target);
+        persisted.MustResetPassword.Should().Be(!resetMfa);
+        persisted.TwoFactorEnabled.Should().BeFalse();
+        (await check.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>()
+            .CountRecoveryCodesAsync(persisted)).Should().Be(0);
+        (await context.RefreshSessions.SingleAsync(row => row.PublicId == session)).IsRevoked.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task PasskeyServiceFailsClosedOutsideDevelopmentWithoutDatabaseAccess()
     {
         var options = new DbContextOptionsBuilder<IdentityContext>().UseSqlServer("Server=(localdb)\\MSSQLLocalDB;Database=NeverConnect;Trusted_Connection=True").Options;
@@ -284,7 +354,13 @@ public sealed class IdentityPolicyTest
     [InlineData("POST", "/api/admin/identity/roles", "{\"name\":\"TestRole\"}")]
     [InlineData("PUT", "/api/admin/identity/roles/target/permissions", "{\"permissions\":[]}")]
     [InlineData("PUT", "/api/admin/identity/users/target/roles", "{\"roleIds\":[]}")]
-    public async Task RoleMutationsDenyAnonymousOrdinaryUserAndApiKey(string method, string path, string body)
+    [InlineData("POST", "/api/apiclient", "{}")]
+    [InlineData("POST", "/api/apiclient/11111111-1111-1111-1111-111111111111/keys", "{}")]
+    [InlineData("POST", "/api/apiclient/11111111-1111-1111-1111-111111111111/keys/22222222-2222-2222-2222-222222222222/revoke", "{}")]
+    [InlineData("POST", "/api/apiclient/11111111-1111-1111-1111-111111111111/deactivate", "{}")]
+    [InlineData("POST", "/api/admin/identity/users/target/reset-mfa", "{}")]
+    [InlineData("POST", "/api/admin/identity/users/target/require-password-reset", "{}")]
+    public async Task AdminMutationsDenyAnonymousOrdinaryUserAndApiKey(string method, string path, string body)
     {
         await using var host = new IdentityPolicyHost();
         await host.InitializeAsync();
