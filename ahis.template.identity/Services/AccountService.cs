@@ -122,7 +122,6 @@ namespace ahis.template.identity.Services
                 var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
                 var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
 
-                // build callback url: e.g. {callbackBaseUrl}/api/account/confirm-email?userId={userId}&token={token}
                 var callbackUrl = BuildCallbackUrl(configuredCallbackBaseUrl, "account/confirm-email", new Dictionary<string, string>
                 {
                     ["userId"] = user.Id.ToString(),
@@ -1209,24 +1208,7 @@ namespace ahis.template.identity.Services
                     return Result.Ok();
                 }
 
-
-                var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-                var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
-
-                // build callback url: e.g. {callbackBaseUrl}/api/account/confirm-email?userId={userId}&token={token}
-                var callbackUrl = BuildCallbackUrl(callbackBaseUrl, "account/confirm-email", new Dictionary<string, string>
-                {
-                    ["userId"] = user.Id.ToString(),
-                    ["token"] = encodedToken
-                });
-
-                var subject = "Confirm your email";
-                var message = $"Please confirm your account by <a href=\"{callbackUrl}\">clicking here</a>.";
-
-                await _emailSender.SendEmailAsync(user.Email!, subject, message);
-
-                _logger.LogInformation("Email confirmation sent to {Email}", user.Email);
-
+                await SendEmailConfirmationAsync(user, callbackBaseUrl);
                 return Result.Ok();
             }
             catch (Exception ex)
