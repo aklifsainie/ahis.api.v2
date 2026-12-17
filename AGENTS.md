@@ -45,7 +45,7 @@ Use the relevant repository skill in `.agents/skills/`. The repository uses a ri
 - Never log or document passwords, raw access/refresh tokens, raw API keys outside their one-time creation response, signing keys, SMTP credentials, or unmasked sensitive audit values.
 - Treat implementation findings as observations unless an owner has confirmed them as requirements. Preserve known risks rather than copying them as conventions.
 
-Read [endpoint flow](docs/architecture/endpoint-development-flow.md), [request flows](docs/architecture/request-lifecycle.md), [persistence](docs/architecture/persistence.md), [security](docs/architecture/authentication-authorization.md), [auditing](docs/architecture/auditing.md), [errors](docs/architecture/error-handling.md), and [review guidance](REVIEW.md) as applicable.
+Read [endpoint flow](docs/architecture/endpoint-development-flow.md), [request flows](docs/architecture/request-lifecycle.md), [persistence](docs/architecture/persistence.md), [security](docs/architecture/authentication-authorization.md), [rate limits](docs/architecture/rate-limits.md), [auditing](docs/architecture/auditing.md), [errors](docs/architecture/error-handling.md), and [review guidance](REVIEW.md) as applicable.
 
 ## Validation
 
