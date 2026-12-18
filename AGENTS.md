@@ -22,7 +22,7 @@ The actual graph is `API -> Application, Identity, Infrastructure`; `Infrastruct
 - [API-client authentication](docs/modules/api-client-authentication.md): `ahis.template.application/Features/ApiKeyAuthenticationFeatures`; read its `AGENTS.md`.
 - [Country](docs/modules/country.md): `ahis.template.application/Features/CountryFeatures`; read its `AGENTS.md`.
 - [Audit](docs/modules/audit.md): `ahis.template.application/Features/AuditLogFeatures`; read its `AGENTS.md` when that module is affected.
-- [Identity administration](docs/modules/identity-administration.md): `ahis.template.application/Features/IdentityRoleManagementFeatures`; read its `AGENTS.md`.
+- [Identity administration](docs/modules/identity-administration.md): `ahis.template.application/Features/IdentityRoleManagementFeatures`; read its `AGENTS.md`. Directory search and profile reads allow bearer Superadmins or holders of `users.directory.read`. Role and security administration remain Superadmin-only.
 
 Use Country as the simple repository/unit-of-work pattern, Account, Authentication, and Identity administration as Identity-service patterns, and API-client administration only as its documented direct-service variation. The audit query's `IQueryable`/EF execution in Application is an exception, not a default.
 

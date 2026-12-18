@@ -12,7 +12,7 @@ At API startup, `IIdentityRoleBootstrapService` ensures protected roles exist an
 
 ## Observed implementation invariants
 
-- Read endpoints use the bearer-only Superadmin read policy and a separate admin read rate limit. Role, permission, and user-role mutations additionally require the admin write rate limit and a current actor-bound `X-Step-Up-Proof`.
+- Role, permission and security-state reads use bearer-only Superadmin policies and a separate admin read rate limit. Role, permission, and user-role mutations additionally require the admin write rate limit and a current actor-bound `X-Step-Up-Proof`.
 - `Superadmin` and `User` are protected. Permission changes are restricted to the server-owned human permission catalog; API-client permission values are not interchangeable.
 - Role rename and permission replacement use ETags. Material permission or membership changes invalidate affected users' credential/session state; no-op changes do not.
 - Role-management mutations reject or fail according to the Identity service's current authorization, restriction, protected-role, and concurrency checks. These are observed implementation facts, not owner-confirmed product requirements.
@@ -25,3 +25,10 @@ At API startup, `IIdentityRoleBootstrapService` ensures protected roles exist an
 Read the local `AGENTS.md`, `AdminIdentityController`, `AdminIdentityRolesController`, `AdminIdentityPermissionsController`, `IdentityRoleManagementRequests.cs`, `IdentityRoleManagementService`, `IdentityRoleBootstrapService`, `HumanPermissionCatalog`, `Program.cs`, `IdentityContext`, and the relevant migration/snapshot before planning a change.
 
 `IdentityRoleManagementHandlerTest`, `IdentityRoleManagementServiceTest`, `IdentityPolicyTest`, and `IdentityConcurrencyTest` are representative coverage. The latter service/policy/concurrency paths use SQL Server LocalDB; follow the [testing strategy](../architecture/testing-strategy.md) and report unavailable prerequisites rather than substituting a database update.
+
+## User directory
+
+Bearer Superadmins and human role holders with `users.directory.read` can search and open any non-deleted account, including inactive or disabled accounts. DirectoryQueryHandler delegates both reads to IdentityRoleManagementService. Responses use no-store and share the admin read limit.
+
+- GET `/api/admin/identity/users?loginName=alex&pageNumber=1&pageSize=20` matches a literal normalized login substring (1–256 characters after trimming). Results sort by normalized login then ID. Page numbers start at 1 and size defaults to 20 with a maximum of 20. The response contains data, totalCount before paging, pageNumber and pageSize. Each card contains userId, username, email and photoBase64 (raw 96 × 96 JPEG up to 32 KiB or null).
+- GET `/api/admin/identity/users/{userId}` returns data containing userId, displayName, phoneNumber, emailConfirmed and phoneNumberConfirmed. Missing and deleted accounts both return 404.
