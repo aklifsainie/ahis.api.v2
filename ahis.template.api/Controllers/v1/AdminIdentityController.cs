@@ -24,6 +24,26 @@ public sealed class AdminIdentityController : BaseApiController
         _mediator = mediator;
     }
 
+    /// <summary>Searches non-deleted accounts by literal login name fragment.</summary>
+    [HttpGet]
+    [Authorize(Policy = "IdentityDirectoryReadPolicy")]
+    [EnableRateLimiting("AdminReadPolicy")]
+    public async Task<IActionResult> SearchUsers([FromQuery] string? loginName, int pageNumber = 1, int pageSize = 20)
+    {
+        var result = await _mediator.Send(new SearchDirectoryQuery(loginName, pageNumber, pageSize), HttpContext.RequestAborted);
+        return result.IsSuccess ? Ok(result.Value) : RoleError(result.Errors);
+    }
+
+    /// <summary>Gets the directory contact details of one non-deleted account.</summary>
+    [HttpGet("{userId}")]
+    [Authorize(Policy = "IdentityDirectoryReadPolicy")]
+    [EnableRateLimiting("AdminReadPolicy")]
+    public async Task<IActionResult> GetDirectoryProfile(string userId)
+    {
+        var result = await _mediator.Send(new DirectoryProfileQuery(userId), HttpContext.RequestAborted);
+        return result.IsSuccess ? Ok(new { data = result.Value }) : RoleError(result.Errors);
+    }
+
     /// <summary>Gets a limited security-state projection for an Identity user.</summary>
     /// <remarks>
     /// Requires the Superadmin role. The response excludes credentials, tokens, authenticator material,
