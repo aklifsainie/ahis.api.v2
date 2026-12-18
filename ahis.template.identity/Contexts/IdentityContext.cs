@@ -11,6 +11,7 @@ namespace ahis.template.identity.Contexts
         {
         }
 
+        public DbSet<UserProfilePhoto> UserProfilePhotos => Set<UserProfilePhoto>();
         public DbSet<RefreshToken> RefreshTokens { get; set; }
         public DbSet<RefreshSession> RefreshSessions { get; set; }
         public DbSet<AccountRecoveryChallenge> AccountRecoveryChallenges { get; set; }
@@ -24,6 +25,15 @@ namespace ahis.template.identity.Contexts
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+
+            builder.Entity<UserProfilePhoto>(photo =>
+            {
+                photo.ToTable("UserProfilePhoto");
+                photo.HasKey(p => p.UserId);
+                photo.HasOne<ApplicationUser>().WithOne()
+                    .HasForeignKey<UserProfilePhoto>(p => p.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
 
             // Map the configured role type, not its generic base type.
             builder.Entity<ApplicationUser>(b =>

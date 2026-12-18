@@ -373,3 +373,6 @@ build
 # editorconfig
 .editorconfig
 /src/Unity.EInvoice.JobsApi/Properties/launchSettings.json
+
+# Obsidian workspace
+/.obsidian/

@@ -18,14 +18,12 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text;
-using System.Threading.RateLimiting;
 
 namespace ahis.template.api
 {
@@ -58,7 +56,7 @@ namespace ahis.template.api
             ConfigureSwagger(builder.Services, builder.Configuration);
             ConfigureCors(builder.Services, builder.Configuration);
             ConfigureAuthentication(builder.Services, builder.Configuration, connectionString);
-            ConfigureRateLimiting(builder.Services, builder.Configuration);
+            builder.Services.AddApiRateLimits(builder.Configuration, builder.Environment.IsDevelopment());
 
             builder.Services.AddAuthorization(options =>
             {
@@ -103,6 +101,15 @@ namespace ahis.template.api
                             (context.User.HasClaim(ApiKeyClaimType.AuthenticationType, "api_key") &&
                              context.User.HasClaim(ApiKeyClaimType.Permission, "country.write")));
                     });
+
+                options.AddPolicy("IdentityDirectoryReadPolicy", policy =>
+                {
+                    policy.AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme);
+                    policy.RequireAuthenticatedUser();
+                    policy.RequireAssertion(context =>
+                        context.User.IsInRole(IdentityRoleNames.Superadmin) ||
+                        context.User.HasClaim(HumanPermissionCatalog.ClaimType, HumanPermissionCatalog.DirectoryRead));
+                });
 
                 options.AddPolicy("ApiClientAdminPolicy", policy =>
                 {
@@ -201,7 +208,8 @@ namespace ahis.template.api
 
             app.Use(async (context, next) =>
             {
-                if (context.Request.Path.StartsWithSegments("/api/apiclient") ||
+                if (context.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAuthorizeData>()?.Policy == "IdentityDirectoryReadPolicy" ||
+                    context.Request.Path.StartsWithSegments("/api/apiclient") ||
                     context.Request.Path.StartsWithSegments("/api/auditlog"))
                 {
                     context.Response.OnStarting(() =>
@@ -309,107 +317,6 @@ namespace ahis.template.api
                         Array.Empty<string>()
                     }
                 });
-            });
-        }
-
-        private static void ConfigureRateLimiting(IServiceCollection services, IConfiguration configuration)
-        {
-            services.AddRateLimiter(options =>
-            {
-                options.AddPolicy("AnonymousAuthPolicy", context =>
-                    RateLimitPartition.GetFixedWindowLimiter(
-                        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                        _ => new FixedWindowRateLimiterOptions
-                        {
-                            PermitLimit = 5,
-                            Window = TimeSpan.FromMinutes(1),
-                            QueueLimit = 0,
-                            AutoReplenishment = true
-                        }));
-
-                options.AddPolicy("AuthenticatedSecurityPolicy", context =>
-                    RateLimitPartition.GetFixedWindowLimiter(
-                        context.User.FindFirstValue(ClaimTypes.NameIdentifier)
-                            ?? context.Connection.RemoteIpAddress?.ToString()
-                            ?? "unknown",
-                        _ => new FixedWindowRateLimiterOptions
-                        {
-                            PermitLimit = 5,
-                            Window = TimeSpan.FromMinutes(1),
-                            QueueLimit = 0,
-                            AutoReplenishment = true
-                        }));
-
-                options.AddPolicy("RecoveryPolicy", context =>
-                    RateLimitPartition.GetFixedWindowLimiter(
-                        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                        _ => new FixedWindowRateLimiterOptions
-                        {
-                            PermitLimit = 5,
-                            Window = TimeSpan.FromMinutes(1),
-                            QueueLimit = 0,
-                            AutoReplenishment = true
-                    }));
-
-                options.AddPolicy("PasskeyPolicy", context =>
-                {
-                    var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
-                    return RateLimitPartition.GetFixedWindowLimiter(
-                        "passkey:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown") + ":" +
-                        (string.IsNullOrWhiteSpace(userId) ? "anonymous" : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(userId)))),
-                        _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true });
-                });
-
-                options.AddPolicy("RefreshPolicy", context =>
-                    RateLimitPartition.GetFixedWindowLimiter(
-                        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                        _ => new FixedWindowRateLimiterOptions
-                        {
-                            PermitLimit = 10,
-                            Window = TimeSpan.FromMinutes(1),
-                            QueueLimit = 0,
-                            AutoReplenishment = true
-                        }));
-
-                options.AddPolicy("CountryTrafficPolicy", context =>
-                {
-                    var client = context.Features.Get<ApiClientRequestContext>();
-                    if (client is not null)
-                    {
-                        return RateLimitPartition.GetSlidingWindowLimiter(
-                            $"api-client:{client.ClientDatabaseId}:{client.RateLimitPerMinute}",
-                            _ => new SlidingWindowRateLimiterOptions
-                            {
-                                PermitLimit = client.RateLimitPerMinute,
-                                Window = TimeSpan.FromMinutes(1),
-                                SegmentsPerWindow = 4,
-                                QueueLimit = 0,
-                                AutoReplenishment = true
-                            });
-                    }
-
-                    var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
-                    return RateLimitPartition.GetSlidingWindowLimiter(
-                        $"human-country:{userId}",
-                        _ => new SlidingWindowRateLimiterOptions
-                        {
-                            PermitLimit = 10,
-                            Window = TimeSpan.FromMinutes(1),
-                            SegmentsPerWindow = 4,
-                            QueueLimit = 0,
-                            AutoReplenishment = true
-                        });
-                });
-
-                options.OnRejected = async (context, token) =>
-                {
-                    context.HttpContext.Response.StatusCode = 429;
-                    context.HttpContext.Response.ContentType = "application/json";
-                    await context.HttpContext.Response.WriteAsJsonAsync(new
-                    {
-                        Message = "Too many requests. Please try again later."
-                    }, cancellationToken: token);
-                };
             });
         }
 

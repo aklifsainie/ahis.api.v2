@@ -8,6 +8,8 @@ namespace ahis.template.identity.Interfaces
 {
     public interface IAccountService
     {
+        Task<Result<ProfilePhotoDto>> GetProfilePhotoAsync(string userId, CancellationToken ct);
+        Task<Result<ProfilePhotoDto>> SaveProfilePhotoAsync(string userId, string imageBase64, CancellationToken ct);
         Task<Result<string>> RegisterAsync(string email, string userName, string callbackBaseUrl);
         Task<Result> SendEmailConfirmationAsync(ApplicationUser user, string callbackBaseUrl);
         Task<Result> ConfirmEmailAsync(string userId, string encodedToken, CancellationToken cancellationToken);

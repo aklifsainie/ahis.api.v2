@@ -22,7 +22,7 @@ The actual graph is `API -> Application, Identity, Infrastructure`; `Infrastruct
 - [API-client authentication](docs/modules/api-client-authentication.md): `ahis.template.application/Features/ApiKeyAuthenticationFeatures`; read its `AGENTS.md`.
 - [Country](docs/modules/country.md): `ahis.template.application/Features/CountryFeatures`; read its `AGENTS.md`.
 - [Audit](docs/modules/audit.md): `ahis.template.application/Features/AuditLogFeatures`; read its `AGENTS.md` when that module is affected.
-- [Identity administration](docs/modules/identity-administration.md): `ahis.template.application/Features/IdentityRoleManagementFeatures`; read its `AGENTS.md`.
+- [Identity administration](docs/modules/identity-administration.md): `ahis.template.application/Features/IdentityRoleManagementFeatures`; read its `AGENTS.md`. Directory search and profile reads allow bearer Superadmins or holders of `users.directory.read`. Role and security administration remain Superadmin-only.
 
 Use Country as the simple repository/unit-of-work pattern, Account, Authentication, and Identity administration as Identity-service patterns, and API-client administration only as its documented direct-service variation. The audit query's `IQueryable`/EF execution in Application is an exception, not a default.
 
@@ -45,7 +45,7 @@ Use the relevant repository skill in `.agents/skills/`. The repository uses a ri
 - Never log or document passwords, raw access/refresh tokens, raw API keys outside their one-time creation response, signing keys, SMTP credentials, or unmasked sensitive audit values.
 - Treat implementation findings as observations unless an owner has confirmed them as requirements. Preserve known risks rather than copying them as conventions.
 
-Read [endpoint flow](docs/architecture/endpoint-development-flow.md), [request flows](docs/architecture/request-lifecycle.md), [persistence](docs/architecture/persistence.md), [security](docs/architecture/authentication-authorization.md), [auditing](docs/architecture/auditing.md), [errors](docs/architecture/error-handling.md), and [review guidance](REVIEW.md) as applicable.
+Read [endpoint flow](docs/architecture/endpoint-development-flow.md), [request flows](docs/architecture/request-lifecycle.md), [persistence](docs/architecture/persistence.md), [security](docs/architecture/authentication-authorization.md), [rate limits](docs/architecture/rate-limits.md), [auditing](docs/architecture/auditing.md), [errors](docs/architecture/error-handling.md), and [review guidance](REVIEW.md) as applicable.
 
 ## Validation
 

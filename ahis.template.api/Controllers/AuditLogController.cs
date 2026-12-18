@@ -13,7 +13,7 @@ namespace ahis.template.api.Controllers
     [Route("api/auditlog")]
     [ApiController]
     [Authorize(Policy = "AuditReadPolicy")]
-    [EnableRateLimiting("AuthenticatedSecurityPolicy")]
+    [EnableRateLimiting("AuditReadPolicy")]
     public class AuditLogController : BaseApiController
     {
         private readonly IMediator _mediator;

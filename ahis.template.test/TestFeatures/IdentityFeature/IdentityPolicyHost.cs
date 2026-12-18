@@ -37,6 +37,7 @@ internal sealed class IdentityPolicyHost : WebApplicationFactory<Program>, IAsyn
     private const string SigningKey = "identity-policy-tests-use-only-this-unique-key-2026";
     private readonly string _databaseName = $"AhisIdentityPolicy_{Guid.NewGuid():N}";
     private bool _created;
+    public bool UseRealMediator { get; init; }
     private string ConnectionString => $"Server=(localdb)\\MSSQLLocalDB;Database={_databaseName};Trusted_Connection=True;TrustServerCertificate=True";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -63,8 +64,11 @@ internal sealed class IdentityPolicyHost : WebApplicationFactory<Program>, IAsyn
             services.RemoveAll<IIdentityRoleBootstrapService>();
             var bootstrap = new Mock<IIdentityRoleBootstrapService>();
             services.AddSingleton(bootstrap.Object);
-            services.RemoveAll<IMediator>();
-            services.AddSingleton<IMediator, PolicyMediator>();
+            if (!UseRealMediator)
+            {
+                services.RemoveAll<IMediator>();
+                services.AddSingleton<IMediator, PolicyMediator>();
+            }
             services.RemoveAll<IApiKeyValidator>();
             services.AddSingleton<IApiKeyValidator, PolicyApiKeyValidator>();
             services.RemoveAll<IEmailSender>();
@@ -104,12 +108,12 @@ internal sealed class IdentityPolicyHost : WebApplicationFactory<Program>, IAsyn
         return (new JwtSecurityTokenHandler().WriteToken(token), session.PublicId);
     }
 
-    public async Task<string> AddPermissionTokenAsync(string name, string permission)
+    public async Task<string> AddPermissionTokenAsync(string name, string permission, bool expired = false)
     {
         var (token, _) = await AddUserAsync(name);
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
         var claims = jwt.Claims.Select(c => new Claim(c.Type, c.Value)).Append(new Claim("human_permission", permission));
-        var signed = new JwtSecurityToken(Issuer, Audience, claims, expires: DateTime.UtcNow.AddHours(1),
+        var signed = new JwtSecurityToken(Issuer, Audience, claims, expires: DateTime.UtcNow.AddHours(expired ? -1 : 1),
             signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey)), SecurityAlgorithms.HmacSha256));
         return new JwtSecurityTokenHandler().WriteToken(signed);
     }
