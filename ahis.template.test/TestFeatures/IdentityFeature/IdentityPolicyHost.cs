@@ -37,6 +37,7 @@ internal sealed class IdentityPolicyHost : WebApplicationFactory<Program>, IAsyn
     private const string SigningKey = "identity-policy-tests-use-only-this-unique-key-2026";
     private readonly string _databaseName = $"AhisIdentityPolicy_{Guid.NewGuid():N}";
     private bool _created;
+    public bool UseRealMediator { get; init; }
     private string ConnectionString => $"Server=(localdb)\\MSSQLLocalDB;Database={_databaseName};Trusted_Connection=True;TrustServerCertificate=True";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -63,8 +64,11 @@ internal sealed class IdentityPolicyHost : WebApplicationFactory<Program>, IAsyn
             services.RemoveAll<IIdentityRoleBootstrapService>();
             var bootstrap = new Mock<IIdentityRoleBootstrapService>();
             services.AddSingleton(bootstrap.Object);
-            services.RemoveAll<IMediator>();
-            services.AddSingleton<IMediator, PolicyMediator>();
+            if (!UseRealMediator)
+            {
+                services.RemoveAll<IMediator>();
+                services.AddSingleton<IMediator, PolicyMediator>();
+            }
             services.RemoveAll<IApiKeyValidator>();
             services.AddSingleton<IApiKeyValidator, PolicyApiKeyValidator>();
             services.RemoveAll<IEmailSender>();

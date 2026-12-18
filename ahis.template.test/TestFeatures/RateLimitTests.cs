@@ -65,6 +65,7 @@ public class RateLimitTests
     [InlineData("AdminWritePolicy", 30)]
     [InlineData("AuditReadPolicy", 60)]
     [InlineData("AuthenticatedSecurityPolicy", 10)]
+    [InlineData("AuthenticatedSecurityPolicy", 5, "PUT", false)]
     [InlineData("AnonymousAuthPolicy", 10)]
     [InlineData("RecoveryPolicy", 5)]
     [InlineData("RefreshPolicy", 10)]
