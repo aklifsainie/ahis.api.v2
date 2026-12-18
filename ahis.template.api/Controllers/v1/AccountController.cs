@@ -21,6 +21,36 @@ namespace ahis.template.api.Controllers.v1
     {
         private readonly IMediator _mediator;
 
+        [HttpGet("profile-photo")]
+        [Authorize(AuthenticationSchemes = "Bearer")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> GetProfilePhoto(CancellationToken ct) =>
+            PhotoResponse(await _mediator.Send(new GetProfilePhotoQuery(), ct));
+
+        [HttpPut("profile-photo")]
+        [Authorize(AuthenticationSchemes = "Bearer")]
+        [EnableRateLimiting("AuthenticatedSecurityPolicy")]
+        [RequestSizeLimit(3 * 1024 * 1024)]
+        [Consumes("application/json")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> SaveProfilePhoto([FromBody] SaveProfilePhotoCommand command, CancellationToken ct) =>
+            PhotoResponse(await _mediator.Send(command, ct));
+
+        private IActionResult PhotoResponse(Result<ProfilePhotoDto> result)
+        {
+            Response.Headers.CacheControl = "private, no-store";
+            if (result.IsSuccess) return ToActionResult(result);
+            switch (result.Errors.FirstOrDefault()?.Message)
+            {
+                case nameof(PhotoFailure.Forbidden): return StatusCode(403);
+                case nameof(PhotoFailure.TooLarge): return StatusCode(413);
+                case nameof(PhotoFailure.InvalidImage):
+                    ModelState.AddModelError("imageBase64", "Choose a valid still JPEG or PNG up to 4096 pixels per side and 12 megapixels.");
+                    return ValidationProblem(ModelState);
+                default: return Problem(statusCode: 500, title: "Could not process the profile photo.");
+            }
+        }
+
         public AccountController(IMediator mediator)
         {
             _mediator = mediator;

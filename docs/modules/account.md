@@ -4,6 +4,12 @@
 
 Account owns registration, email confirmation, initial and changed passwords, profile, current-account view, and authenticator setup. `AccountController` dispatches custom mediator requests; handlers coordinate with `IAccountService`; the service uses ASP.NET Core Identity managers, `IdentityContext`, and SMTP where needed.
 
+## Private profile photos
+
+Use GET and PUT /api/account/profile-photo with a user bearer. Both return data.photoBase64 (normalized JPEG or null when absent) with private, no-store caching. PUT accepts JSON with one imageBase64 property containing standard Base64 without a URL prefix. The 3 MiB request limit includes encoding overhead. The decoded JPEG or PNG must be a complete still image up to 2 MiB, 4096 pixels per side and 12 megapixels. Invalid images return 400, oversized requests 413, unsupported transport 415 and throttled writes 429 with Retry-After.
+
+AccountService normalizes orientation, center-crops to 256 × 256, flattens alpha onto white and strips metadata via SkiaSharp. Ensure matching native assets on the target host. IdentityContext stores one JPEG up to 256 KiB per user in UserProfilePhoto after the AddUserProfilePhoto migration. Replacing it leaves account configuration, security stamps and sessions unchanged. Soft deletion prevents access and hard deletion cascades. Roll back the clients before the API and retain the table to avoid losing photos.
+
 ## Observed behavior
 
 - Registration creates an active, non-deleted user without a password and attempts confirmation email delivery; email delivery is not transactional with user creation.
