@@ -108,12 +108,12 @@ internal sealed class IdentityPolicyHost : WebApplicationFactory<Program>, IAsyn
         return (new JwtSecurityTokenHandler().WriteToken(token), session.PublicId);
     }
 
-    public async Task<string> AddPermissionTokenAsync(string name, string permission)
+    public async Task<string> AddPermissionTokenAsync(string name, string permission, bool expired = false)
     {
         var (token, _) = await AddUserAsync(name);
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
         var claims = jwt.Claims.Select(c => new Claim(c.Type, c.Value)).Append(new Claim("human_permission", permission));
-        var signed = new JwtSecurityToken(Issuer, Audience, claims, expires: DateTime.UtcNow.AddHours(1),
+        var signed = new JwtSecurityToken(Issuer, Audience, claims, expires: DateTime.UtcNow.AddHours(expired ? -1 : 1),
             signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey)), SecurityAlgorithms.HmacSha256));
         return new JwtSecurityTokenHandler().WriteToken(signed);
     }
