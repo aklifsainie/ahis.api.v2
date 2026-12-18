@@ -19,7 +19,7 @@ namespace ahis.template.identity.Services
 {
     
 
-    public class AccountService : IAccountService
+    public partial class AccountService : IAccountService
     {
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
