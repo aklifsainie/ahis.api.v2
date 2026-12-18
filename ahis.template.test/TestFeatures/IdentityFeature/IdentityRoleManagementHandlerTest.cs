@@ -23,7 +23,7 @@ public sealed class IdentityRoleManagementHandlerTest
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Permissions.Select(permission => permission.Code)
-            .Should().Equal(HumanPermissionCatalog.CountryRead, HumanPermissionCatalog.CountryWrite);
+            .Should().Equal(HumanPermissionCatalog.CountryRead, HumanPermissionCatalog.CountryWrite, HumanPermissionCatalog.DirectoryRead);
         result.Value.Permissions.Should().BeEquivalentTo(
         [
             new ahis.template.domain.Models.ViewModels.IdentityRoleVM.AdminPermissionVM(
@@ -35,7 +35,12 @@ public sealed class IdentityRoleManagementHandlerTest
                 HumanPermissionCatalog.CountryWrite,
                 "Manage countries",
                 "Create, update, and delete country reference data.",
-                "Country")
+                "Country"),
+            new ahis.template.domain.Models.ViewModels.IdentityRoleVM.AdminPermissionVM(
+                HumanPermissionCatalog.DirectoryRead,
+                "View users",
+                "Search users and view personal contact details and thumbnails.",
+                "Identity")
         ], options => options.WithStrictOrdering());
         result.Value.Permissions.Select(permission => permission.Code)
             .Should().BeEquivalentTo(HumanPermissionCatalog.All);

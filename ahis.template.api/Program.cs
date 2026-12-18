@@ -102,6 +102,15 @@ namespace ahis.template.api
                              context.User.HasClaim(ApiKeyClaimType.Permission, "country.write")));
                     });
 
+                options.AddPolicy("IdentityDirectoryReadPolicy", policy =>
+                {
+                    policy.AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme);
+                    policy.RequireAuthenticatedUser();
+                    policy.RequireAssertion(context =>
+                        context.User.IsInRole(IdentityRoleNames.Superadmin) ||
+                        context.User.HasClaim(HumanPermissionCatalog.ClaimType, HumanPermissionCatalog.DirectoryRead));
+                });
+
                 options.AddPolicy("ApiClientAdminPolicy", policy =>
                 {
                     policy.AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme);
@@ -199,7 +208,8 @@ namespace ahis.template.api
 
             app.Use(async (context, next) =>
             {
-                if (context.Request.Path.StartsWithSegments("/api/apiclient") ||
+                if (context.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAuthorizeData>()?.Policy == "IdentityDirectoryReadPolicy" ||
+                    context.Request.Path.StartsWithSegments("/api/apiclient") ||
                     context.Request.Path.StartsWithSegments("/api/auditlog"))
                 {
                     context.Response.OnStarting(() =>
