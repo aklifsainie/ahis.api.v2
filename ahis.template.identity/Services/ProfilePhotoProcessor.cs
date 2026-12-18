@@ -8,14 +8,14 @@ internal static class ProfilePhotoProcessor
     internal const int MaxBytes = 2 * 1024 * 1024;
     private static readonly SemaphoreSlim Slots = new(2);
 
-    internal static async Task<byte[]?> NormalizeAsync(byte[] bytes, CancellationToken ct)
+    internal static async Task<byte[]?> NormalizeAsync(byte[] bytes, CancellationToken ct, bool thumbnail = false)
     {
         await Slots.WaitAsync(ct);
-        try { return Normalize(bytes); }
+        try { return Normalize(bytes, thumbnail); }
         finally { Slots.Release(); }
     }
 
-    private static byte[]? Normalize(byte[] bytes)
+    private static byte[]? Normalize(byte[] bytes, bool thumbnail)
     {
         if (bytes.Length is 0 or > MaxBytes) return null;
         using var data = SKData.CreateCopy(bytes);
@@ -37,10 +37,11 @@ internal static class ProfilePhotoProcessor
         using var bitmap = new SKBitmap(new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul));
         if (codec.GetPixels(bitmap.Info, bitmap.GetPixels()) != SKCodecResult.Success) return null;
 
-        using var target = new SKBitmap(256, 256);
+        var size = thumbnail ? 96 : 256;
+        using var target = new SKBitmap(size, size);
         using var canvas = new SKCanvas(target);
         canvas.Clear(SKColors.White);
-        canvas.Translate(128, 128);
+        canvas.Translate(size / 2f, size / 2f);
         switch (codec.EncodedOrigin)
         {
             case SKEncodedOrigin.TopRight: canvas.Scale(-1, 1); break;
@@ -51,9 +52,19 @@ internal static class ProfilePhotoProcessor
             case SKEncodedOrigin.RightBottom: canvas.RotateDegrees(90); canvas.Scale(-1, 1); break;
             case SKEncodedOrigin.LeftBottom: canvas.RotateDegrees(-90); break;
         }
-        canvas.Scale(256f / Math.Min(w, h));
+        canvas.Scale((float)size / Math.Min(w, h));
         using var image = SKImage.FromBitmap(bitmap);
         canvas.DrawImage(image, -w / 2f, -h / 2f, new SKSamplingOptions(SKFilterMode.Linear));
+        if (thumbnail)
+        {
+            for (var quality = 88; quality >= 40; quality -= 12)
+            {
+                using var preview = target.Encode(SKEncodedImageFormat.Jpeg, quality);
+                if (preview is { Size: > 0 and <= 32768 }) return preview.ToArray();
+            }
+            return null;
+        }
+
         using var jpeg = target.Encode(SKEncodedImageFormat.Jpeg, 88);
         return jpeg is not null && jpeg.Size <= 256 * 1024 ? jpeg.ToArray() : null;
     }

@@ -14,7 +14,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ahis.template.identity.Services;
 
-public sealed class IdentityRoleManagementService : IIdentityRoleManagementService
+public sealed partial class IdentityRoleManagementService : IIdentityRoleManagementService
 {
     private static readonly string[] ProtectedRoles = [IdentityRoleNames.Superadmin, IdentityRoleNames.User];
     private readonly IdentityContext _context; private readonly RoleManager<IdentityRole> _roles; private readonly UserManager<ApplicationUser> _users;

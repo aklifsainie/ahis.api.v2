@@ -5,6 +5,8 @@ namespace ahis.template.identity.Interfaces;
 
 public interface IIdentityRoleManagementService
 {
+    Task<Result<IdentityRolePageDto<DirectoryCardDto>>> SearchDirectoryAsync(string? loginName, int pageNumber, int pageSize, CancellationToken ct);
+    Task<Result<DirectoryProfileDto>> GetDirectoryProfileAsync(string userId, CancellationToken ct);
     Task<Result<IdentityRolePageDto<IdentityRoleListItemDto>>> GetRolesAsync(string? name, int pageNumber, int pageSize, CancellationToken cancellationToken);
     Task<Result<IdentityRoleDetailDto>> GetRoleAsync(string roleId, CancellationToken cancellationToken);
     Task<Result<IReadOnlyList<string>>> GetRolePermissionsAsync(string roleId, CancellationToken cancellationToken);
