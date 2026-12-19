@@ -102,6 +102,8 @@ Each row describes one HTTP method and route in the [API controllers](../../ahis
 
 | Method | Route | Authorization | Who can call | Permission | Additional checks or notes |
 | --- | --- | --- | --- | --- | --- |
+| `GET` | `/api/apiclient` | `ApiClientAdminPolicy` | Bearer Superadmin | — | AdminReadPolicy, no-store |
+| `GET` | `/api/apiclient/{apiClientId:guid}/keys` | `ApiClientAdminPolicy` | Bearer Superadmin | — | AdminReadPolicy, no-store |
 | `POST` | `/api/apiclient` | `ApiClientAdminPolicy` | Bearer Superadmin | — | Step-up |
 | `POST` | `/api/apiclient/{apiClientId:guid}/keys` | `ApiClientAdminPolicy` | Bearer Superadmin | — | Step-up |
 | `POST` | `/api/apiclient/{apiClientId:guid}/keys/{keyId:guid}/revoke` | `ApiClientAdminPolicy` | Bearer Superadmin | — | Step-up |

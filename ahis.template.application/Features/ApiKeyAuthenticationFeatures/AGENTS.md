@@ -6,4 +6,4 @@ Its administration endpoints are a local variation: controllers call `IApiClient
 
 Before changing it, inspect the affected controller/service/validator, API-key entities and EF configurations, authentication handler, relevant policies in `Program.cs`, and [the module guide](../../../docs/modules/api-client-authentication.md).
 
-Never persist or log a raw API key; return it only from its creation response. API-client administration requires a bearer-authenticated Superadmin and an actor-bound step-up proof; its mutations write redacted transactional audits. The per-client rate limit applies per application instance and is not a distributed quota.
+Never persist or log a raw API key; return it only from its creation response. API-client administration requires a bearer-authenticated Superadmin for reads and writes. Only mutations require an actor-bound step-up proof and write redacted transactional audits. The per-client rate limit applies per application instance and is not a distributed quota.
