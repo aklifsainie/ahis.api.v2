@@ -11,6 +11,8 @@ Review changes against the owning module, its `AGENTS.md`, and the closest activ
 
 ## Security and behavior
 
+- Compare the [endpoint matrix](docs/architecture/endpoint-matrix.md) with added, amended, renamed and removed routes. Verify caller eligibility, permission codes and extra checks for every affected policy consumer, even when attributes are unchanged. Check the `EndpointMatrixTest` result.
+
 - Verify actual authorization policies, not authentication alone. Administrative, setup, Country, and audit paths require particular scrutiny.
 - Check that public setup or recovery operations are bound to their intended user and that sensitive material is neither logged nor returned.
 - Trace status, lockout, active/deleted, JWT, refresh-token, cookie, security-stamp, and 2FA effects across every relevant path; do not assume a service call invalidates sessions unless validation enforces it.

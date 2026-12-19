@@ -61,29 +61,9 @@ This project is intended to be used as:
 
 ---
 
-## 📌 Available Endpoints (High-Level)
+## Endpoint access
 
-### Account
-
-* Register
-* Confirm Email
-* Set / Change Password
-* Update Profile
-* Enable 2FA
-* Disable 2FA
-* Generate Authenticator Setup
-* Resend Confirmation Email
-* Me
-
-### Authentication
-
-* Check Account (Pre-Login)
-* Login
-* Verify 2FA
-* Refresh Token
-* Logout
-* Forgot Password
-* Reset Password
+Use the [endpoint authorization matrix](docs/architecture/endpoint-matrix.md) to look up each route, policy, role, permission and additional access check. Follow the [endpoint workflow](docs/architecture/endpoint-development-flow.md) when changing the API.
 
 ---
 
