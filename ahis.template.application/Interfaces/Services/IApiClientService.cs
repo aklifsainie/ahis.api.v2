@@ -10,6 +10,10 @@ namespace ahis.template.application.Interfaces.Services
 {
     public interface IApiClientService
     {
+        Task<ApiClientPage<ApiClientSummary>> GetClientsAsync(string? search, int pageNumber, int pageSize, CancellationToken cancellationToken);
+
+        Task<ApiClientPage<ApiClientKeySummary>?> GetKeysAsync(Guid apiClientId, int pageNumber, int pageSize, CancellationToken cancellationToken);
+
         Task<CreateApiClientResponseVM> CreateClientAsync(CreateApiClientCommand command, string createdBy, CancellationToken cancellationToken = default);
 
         Task<CreateApiClientKeyResponseVM> CreateKeyAsync(Guid apiClientId, CreateApiClientKeyCommand command, string createdBy, CancellationToken cancellationToken = default);
