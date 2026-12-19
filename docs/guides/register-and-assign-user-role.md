@@ -6,7 +6,7 @@ This runbook describes the API flow as implemented on 2026-09-29. It assumes:
 - email delivery and `Identity:PublicClientBaseUrl` are configured; and
 - at least one active, confirmed Superadmin already exists and can sign in.
 
-Registration does **not** assign a role. It creates an active account without a password, sends an email-confirmation link, and then sends a separate password-setup link after confirmation. The Superadmin assigns the protected `User` role only after the account is able to authenticate.
+Registration does **not** assign a role. It creates an active account without a password, sends an email-confirmation link, and then sends a separate password-setup link after confirmation. The Superadmin assigns the custom `User` role only after the account is able to authenticate.
 
 ## 1. Register the account
 
@@ -106,7 +106,7 @@ Content-Type: application/json
 
 The response contains `stepUpProof`. Treat it as sensitive, keep it out of logs, and use it promptly in the `X-Step-Up-Proof` header.
 
-## 6. Find the protected `User` role ID
+## 6. Find the custom `User` role ID
 
 Using the same Superadmin bearer token, request the role catalog:
 
@@ -115,7 +115,7 @@ GET https://<api-host>/api/admin/identity/roles?name=User&pageNumber=1&pageSize=
 Authorization: Bearer <superadmin-access-token>
 ```
 
-Read the ID of the result whose name is exactly `User` (normally `data[0].id`). The application creates the protected `Superadmin` and `User` roles at startup; do not attempt to create, rename, or delete `User`.
+Read the ID of the result whose name is exactly `User` (normally `data[0].id`). If `User` is absent, create it as a custom role before assigning it. Check its permissions before use.
 
 ## 7. Preserve any existing roles, then replace the user's role set
 

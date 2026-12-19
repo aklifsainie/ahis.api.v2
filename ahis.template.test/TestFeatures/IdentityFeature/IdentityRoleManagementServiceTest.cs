@@ -120,10 +120,47 @@ public sealed class IdentityRoleManagementServiceTest
     }
 
     [Fact]
+    public async Task UserFollowsCustomRoleLifecycleAcrossStartup()
+    {
+        await using var fixture = await RoleManagementFixture.CreateAsync();
+        var service = fixture.Service;
+        var ct = CancellationToken.None;
+        var bootstrap = new IdentityRoleBootstrapService(fixture.Context, fixture.Roles, fixture.Users,
+            new UpperInvariantLookupNormalizer(), fixture.Tokens.Object, Mock.Of<IIdentityRestrictionService>(),
+            Options.Create(new IdentityRoleBootstrapOptions()), NullLogger<IdentityRoleBootstrapService>.Instance);
+        var roles = (await service.GetRolesAsync(null, 1, 10, ct)).Value.Items;
+        roles.Single(r => r.Name == "Superadmin").IsProtected.Should().BeTrue();
+        var user = roles.Single(r => r.Name == "User");
+        user.IsProtected.Should().BeFalse();
+        var detail = (await service.GetRoleAsync(user.Id, ct)).Value;
+        detail.IsProtected.Should().BeFalse();
+        (await service.CreateRoleAsync("actor", "proof", "user", ct)).Errors.Single().Metadata.Should().ContainKey("Conflict");
+
+        var renamed = await service.RenameRoleAsync("actor", "proof", user.Id, detail.ETag, "Members", ct);
+        renamed.Value.Name.Should().Be("Members");
+        await bootstrap.InitializeAsync();
+        (await fixture.Roles.RoleExistsAsync("User")).Should().BeFalse();
+
+        var created = (await service.CreateRoleAsync("actor", "proof", "User", ct)).Value;
+        (await service.DeleteRoleAsync("actor", "proof", created.Id, ct)).IsSuccess.Should().BeTrue();
+        await bootstrap.InitializeAsync();
+        (await fixture.Roles.RoleExistsAsync("User")).Should().BeFalse();
+
+        var recreated = (await service.CreateRoleAsync("actor", "proof", "User", ct)).Value;
+        var change = await service.ReplaceRolePermissionsAsync("actor", "proof", recreated.Id, recreated.ETag,
+            [HumanPermissionCatalog.CountryRead], ct);
+        change.IsSuccess.Should().BeTrue();
+        var target = await fixture.AddUserAsync("member");
+        (await fixture.Users.AddToRoleAsync(target, "User")).Succeeded.Should().BeTrue();
+        (await service.GetUserRolesAsync(target.Id, ct)).Value.Single().IsProtected.Should().BeFalse();
+        (await service.DeleteRoleAsync("actor", "proof", recreated.Id, ct)).Errors.Single().Metadata.Should().ContainKey("Conflict");
+    }
+
+    [Fact]
     public async Task RejectsProtectedRoleAndUnknownPermission()
     {
         await using var fixture = await RoleManagementFixture.CreateAsync();
-        var protectedRole = await fixture.Context.Roles.SingleAsync(role => role.Name == IdentityRoleNames.User);
+        var protectedRole = await fixture.Context.Roles.SingleAsync(role => role.Name == IdentityRoleNames.Superadmin);
         var protectedTag = (await fixture.Service.GetRoleAsync(protectedRole.Id, CancellationToken.None)).Value.ETag;
         var custom = await fixture.AddRoleAsync("Custom");
         var customTag = (await fixture.Service.GetRoleAsync(custom.Id, CancellationToken.None)).Value.ETag;

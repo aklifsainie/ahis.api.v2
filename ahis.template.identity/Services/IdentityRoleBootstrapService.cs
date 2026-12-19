@@ -14,8 +14,7 @@ public sealed class IdentityRoleBootstrapService : IIdentityRoleBootstrapService
 {
     private static readonly string[] SystemRoleNames =
     [
-        IdentityRoleNames.Superadmin,
-        IdentityRoleNames.User
+        IdentityRoleNames.Superadmin
     ];
 
     private readonly IdentityContext _context;

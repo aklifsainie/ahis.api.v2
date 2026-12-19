@@ -47,19 +47,19 @@ Content-Type: application/json
 
 Expect `200 OK` with `stepUpProof`. Save it as `<step-up-proof>` and send it only in the `X-Step-Up-Proof` header for write requests.
 
-## 3. List and inspect protected roles
+## 3. List and inspect roles
 
 ```http
 GET https://<api-host>/api/admin/identity/roles?pageNumber=1&pageSize=20
 Authorization: Bearer <superadmin-access-token>
 ```
 
-Expect `200 OK`, `Cache-Control: no-store`, and paged role data. Confirm `Superadmin` and `User` have `isProtected: true`. Record the role IDs as `<superadmin-role-id>` and `<user-role-id>`.
+Expect `200 OK`, `Cache-Control: no-store`, and paged role data. Confirm `Superadmin` has `isProtected: true` and record `<superadmin-role-id>`. If `User` exists, confirm `isProtected: false`.
 
 Inspect one role:
 
 ```http
-GET https://<api-host>/api/admin/identity/roles/<user-role-id>
+GET https://<api-host>/api/admin/identity/roles/<superadmin-role-id>
 Authorization: Bearer <superadmin-access-token>
 ```
 
@@ -98,7 +98,7 @@ Content-Type: application/json
 
 Expect `200 OK` and a replacement `ETag`. Repeat with the old ETag and expect `412 Precondition Failed`. Omit `If-Match` and expect `428 Precondition Required`.
 
-Attempt to rename `<user-role-id>` or `<superadmin-role-id>` with a current proof and ETag. Expect `409 Conflict`.
+Attempt to rename `<superadmin-role-id>` with a current proof and ETag. Expect `409 Conflict`.
 
 ## 6. Read the target user's direct roles
 
@@ -140,7 +140,7 @@ Run these checks with the same authenticated Superadmin:
 | Unknown role | Submit a nonexistent role ID | `400 Bad Request` and no partial change |
 | Duplicate role ID | Submit the same ID twice | `400 Bad Request` |
 | Self assignment | Use the Superadmin's own user ID as `<target-user-id>` | `400 Bad Request` |
-| Protected role deletion | Delete `<user-role-id>` or `<superadmin-role-id>` | `409 Conflict` |
+| Protected role deletion | Delete `<superadmin-role-id>` | `409 Conflict` |
 | Assigned role deletion | Delete `<test-role-id>` while assigned | `409 Conflict` |
 | Missing target | Use an unknown user ID in GET or PUT | `404 Not Found` |
 
