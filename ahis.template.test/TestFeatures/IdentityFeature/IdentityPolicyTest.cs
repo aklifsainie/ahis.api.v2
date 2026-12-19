@@ -380,13 +380,15 @@ public sealed class IdentityPolicyTest
     [InlineData("POST", "/api/admin/identity/roles", "{\"name\":\"TestRole\"}")]
     [InlineData("PUT", "/api/admin/identity/roles/target/permissions", "{\"permissions\":[]}")]
     [InlineData("PUT", "/api/admin/identity/users/target/roles", "{\"roleIds\":[]}")]
+    [InlineData("GET", "/api/apiclient", "")]
+    [InlineData("GET", "/api/apiclient/11111111-1111-1111-1111-111111111111/keys", "")]
     [InlineData("POST", "/api/apiclient", "{}")]
     [InlineData("POST", "/api/apiclient/11111111-1111-1111-1111-111111111111/keys", "{}")]
     [InlineData("POST", "/api/apiclient/11111111-1111-1111-1111-111111111111/keys/22222222-2222-2222-2222-222222222222/revoke", "{}")]
     [InlineData("POST", "/api/apiclient/11111111-1111-1111-1111-111111111111/deactivate", "{}")]
     [InlineData("POST", "/api/admin/identity/users/target/reset-mfa", "{}")]
     [InlineData("POST", "/api/admin/identity/users/target/require-password-reset", "{}")]
-    public async Task AdminMutationsDenyAnonymousOrdinaryUserAndApiKey(string method, string path, string body)
+    public async Task AdminEndpointsDenyAnonymousOrdinaryUserAndApiKey(string method, string path, string body)
     {
         await using var host = new IdentityPolicyHost();
         await host.InitializeAsync();
@@ -404,11 +406,22 @@ public sealed class IdentityPolicyTest
         ordinary.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         apiKey.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
+        if (method == "GET")
+        {
+            anonymous.Headers.CacheControl?.NoStore.Should().BeTrue();
+            ordinary.Headers.CacheControl?.NoStore.Should().BeTrue();
+            client.DefaultRequestHeaders.Remove("X-API-Key");
+            var expired = await host.AddPermissionTokenAsync("expired", "country.read", expired: true);
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", expired);
+            using var denied = await SendAsync();
+            denied.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        }
+
         async Task<HttpResponseMessage> SendAsync()
         {
             using var request = new HttpRequestMessage(new HttpMethod(method), path)
             {
-                Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json")
+                Content = method == "GET" ? null : new StringContent(body, System.Text.Encoding.UTF8, "application/json")
             };
             return await client.SendAsync(request);
         }
