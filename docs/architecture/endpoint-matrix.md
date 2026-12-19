@@ -11,8 +11,8 @@ Each row describes one HTTP method and route in the [API controllers](../../ahis
 
 | Method | Route | Authorization | Who can call | Permission | Additional checks or notes |
 | --- | --- | --- | --- | --- | --- |
-| `GET` | `/api/v1/country` | `CountryReadPolicy` | Bearer User or Superadmin, or permitted bearer or key | `country.read` | — |
-| `GET` | `/api/v1/country/{id:int}` | `CountryReadPolicy` | Bearer User or Superadmin, or permitted bearer or key | `country.read` | — |
+| `GET` | `/api/v1/country` | `CountryReadPolicy` | Bearer Superadmin, or permitted bearer or key | `country.read` | — |
+| `GET` | `/api/v1/country/{id:int}` | `CountryReadPolicy` | Bearer Superadmin, or permitted bearer or key | `country.read` | — |
 | `POST` | `/api/v1/country` | `CountryWritePolicy` | Bearer Superadmin, or permitted bearer or key | `country.write` | — |
 | `PUT` | `/api/v1/country/{id:int}` | `CountryWritePolicy` | Bearer Superadmin, or permitted bearer or key | `country.write` | — |
 | `DELETE` | `/api/v1/country/{id:int}` | `CountryWritePolicy` | Bearer Superadmin, or permitted bearer or key | `country.write` | — |

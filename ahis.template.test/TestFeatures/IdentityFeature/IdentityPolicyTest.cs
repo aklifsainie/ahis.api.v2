@@ -182,6 +182,28 @@ public sealed class IdentityPolicyTest
         response.StatusCode.Should().Be(expected);
     }
 
+    [Theory]
+    [InlineData("User", null, false, HttpStatusCode.Forbidden)]
+    [InlineData("User", null, true, HttpStatusCode.Forbidden)]
+    [InlineData("User", "country.read", false, HttpStatusCode.OK)]
+    [InlineData("Superadmin", null, false, HttpStatusCode.OK)]
+    public async Task CountryReadsEnforceBearerRoleRules(string role, string? permission, bool includeKey, HttpStatusCode expected)
+    {
+        await using var host = new IdentityPolicyHost();
+        await host.InitializeAsync();
+        await host.AddPasswordUserAsync("reader", rolePermission: permission);
+        await host.AssignRoleAsync(await host.GetUserIdAsync("reader"), role);
+        var token = await host.LoginAsync("reader");
+        using var client = host.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (includeKey) client.DefaultRequestHeaders.Add("X-API-Key", "country-read");
+
+        using var list = await client.GetAsync("/api/v1/country");
+        using var detail = await client.GetAsync("/api/v1/country/1");
+        list.StatusCode.Should().Be(expected);
+        detail.StatusCode.Should().Be(expected);
+    }
+
     [Fact]
     public async Task CountryBearerTakesPrecedenceOverValidApiKey()
     {
@@ -258,6 +280,8 @@ public sealed class IdentityPolicyTest
         using var get = await client.GetAsync("/api/v1/country");
         using var delete = await client.DeleteAsync("/api/v1/country/1");
 
+        using var detail = await client.GetAsync("/api/v1/country/1");
+        detail.StatusCode.Should().Be(read);
         get.StatusCode.Should().Be(read);
         delete.StatusCode.Should().Be(write);
     }
