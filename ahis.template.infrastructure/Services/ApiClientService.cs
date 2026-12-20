@@ -20,10 +20,61 @@ namespace ahis.template.infrastructure.Services
         private readonly ApplicationDbContext _dbContext;
         private readonly ICurrentUserService _currentUser;
 
-        public ApiClientService(ApplicationDbContext dbContext, ICurrentUserService currentUser)
+        private readonly TimeProvider _clock;
+
+        public ApiClientService(ApplicationDbContext dbContext, ICurrentUserService currentUser, TimeProvider clock)
         {
             _dbContext = dbContext;
             _currentUser = currentUser;
+            _clock = clock;
+        }
+
+        public async Task<ApiClientPage<ApiClientSummary>> GetClientsAsync(
+            string? search, int pageNumber, int pageSize, CancellationToken cancellationToken)
+        {
+            var clients = _dbContext.ApiClients.AsNoTracking();
+            if (!string.IsNullOrEmpty(search))
+            {
+                const string collation = "Latin1_General_100_CI_AS";
+                var pattern = "%" + search.Replace("!", "!!").Replace("%", "!%")
+                    .Replace("_", "!_").Replace("[", "![") + "%";
+                clients = clients.Where(c =>
+                    EF.Functions.Like(EF.Functions.Collate(c.ClientName, collation), pattern, "!") ||
+                    EF.Functions.Like(EF.Functions.Collate(c.ClientId, collation), pattern, "!"));
+            }
+
+            var total = await clients.CountAsync(cancellationToken);
+            var offset = (pageNumber - 1L) * pageSize;
+            if (offset >= total) return new([], total, pageNumber, pageSize);
+
+            var data = await clients.OrderBy(c => c.ClientName).ThenBy(c => c.Id)
+                .Skip((int)offset).Take(pageSize)
+                .Select(c => new ApiClientSummary(c.Id, c.ClientId, c.ClientName, c.IsActive,
+                    c.Permissions.Select(p => p.PermissionCode).OrderBy(code => code).ToArray(), c.RateLimitPerMinute))
+                .ToListAsync(cancellationToken);
+            return new(data, total, pageNumber, pageSize);
+        }
+
+        public async Task<ApiClientPage<ApiClientKeySummary>?> GetKeysAsync(
+            Guid apiClientId, int pageNumber, int pageSize, CancellationToken cancellationToken)
+        {
+            if (!await _dbContext.ApiClients.AsNoTracking().AnyAsync(c => c.Id == apiClientId, cancellationToken))
+                return null;
+
+            var keys = _dbContext.ApiClientKey.AsNoTracking().Where(k => k.ApiClientId == apiClientId);
+            var total = await keys.CountAsync(cancellationToken);
+            var offset = (pageNumber - 1L) * pageSize;
+            if (offset >= total) return new([], total, pageNumber, pageSize);
+
+            var now = _clock.GetUtcNow().UtcDateTime;
+            var data = await keys.OrderByDescending(k => k.CreatedAt).ThenBy(k => k.Id)
+                .Skip((int)offset).Take(pageSize)
+                .Select(k => new ApiClientKeySummary(k.Id, k.KeyName, k.KeyPrefix,
+                    k.ExpiresAt.HasValue ? DateTime.SpecifyKind(k.ExpiresAt.Value, DateTimeKind.Utc) : null,
+                    !k.IsActive || k.RevokedAt.HasValue ? "Revoked" :
+                        k.ExpiresAt <= now ? "Expired" : "Active"))
+                .ToListAsync(cancellationToken);
+            return new(data, total, pageNumber, pageSize);
         }
 
         public async Task<CreateApiClientResponseVM> CreateClientAsync(CreateApiClientCommand command, string createdBy, CancellationToken cancellationToken = default)

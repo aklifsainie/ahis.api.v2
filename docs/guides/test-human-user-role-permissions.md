@@ -72,7 +72,7 @@ Content-Type: application/json
 { "permissions": ["country.write"] }
 ```
 
-Expect `204`. The target’s old access token and refresh session must now fail. Sign in again as the target. A Country write should be authorized; Country read should be `403` unless the target also has `User`, `Superadmin`, or another role granting `country.read`.
+Expect `204`. The target’s old access token and refresh session must now fail. Sign in again as the target. A Country write should be authorized; Country read should be `403` unless the target also has `Superadmin` or another role granting `country.read`.
 
 ## 5. Validate protections and input
 
@@ -81,7 +81,7 @@ Expect `204`. The target’s old access token and refresh session must now fail.
 | `permissions: ["country.read", "country.read"]` | `400 Bad Request` |
 | `permissions: ["unknown.permission"]` | `400 Bad Request` |
 | Missing body or `permissions: null` | `400 Bad Request` |
-| PUT to `Superadmin` or `User` role | `409 Conflict` |
+| PUT to `Superadmin` role | `409 Conflict` |
 | Unknown role ID | `404 Not Found` |
 | API key calling either permissions endpoint | `403 Forbidden` |
 

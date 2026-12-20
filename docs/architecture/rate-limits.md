@@ -4,7 +4,7 @@ The host reads positive integer requests per minute from the RateLimits section 
 
 | Key | Development | Other environments | Shared by |
 | --- | ---: | ---: | --- |
-| AdminRead | 120 | 5 | Directory search, profile, security-state, role and permission GETs per actor |
+| AdminRead | 120 | 5 | API client and key listings, directory search, profile, security-state, role and permission GETs per actor |
 | AdminWrite | 30 | 5 | Identity and API client mutations per actor |
 | AuditRead | 60 | 5 | Both audit queries per actor |
 | AccountSecurity | 10 | 5 | Security summary, sessions, re-authentication and protected account operations per actor |

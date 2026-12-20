@@ -82,7 +82,6 @@ namespace ahis.template.api
                         policy.AddAuthenticationSchemes("CountryAuthentication");
                         policy.RequireAuthenticatedUser();
                         policy.RequireAssertion(context =>
-                            context.User.IsInRole(IdentityRoleNames.User) ||
                             context.User.IsInRole(IdentityRoleNames.Superadmin) ||
                             context.User.HasClaim(HumanPermissionCatalog.ClaimType, HumanPermissionCatalog.CountryRead) ||
                             (context.User.HasClaim(ApiKeyClaimType.AuthenticationType, "api_key") &&

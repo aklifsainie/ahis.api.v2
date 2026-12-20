@@ -13,7 +13,6 @@ namespace ahis.template.api.Controllers.v1
     [Route("api/apiclient")]
     [ApiController]
     [Authorize(Policy = "ApiClientAdminPolicy")]
-    [EnableRateLimiting("AdminWritePolicy")]
     public class ApiClientController : ControllerBase
     {
         private readonly IApiClientService _apiClientService;
@@ -25,10 +24,49 @@ namespace ahis.template.api.Controllers.v1
             _administration = administration;
         }
 
+        [HttpGet]
+        [EnableRateLimiting("AdminReadPolicy")]
+        public async Task<ActionResult<ApiClientPage<ApiClientSummary>>> GetClients(
+            [FromQuery] string? search, [FromQuery] string? pageNumber, [FromQuery] string? pageSize,
+            CancellationToken cancellationToken)
+        {
+            var error = ParsePage(pageNumber, pageSize, out var number, out var size);
+            if (error != null) return error;
+            search = search?.Trim();
+            if (search?.Length > 128) return BadRequest(new { message = "Search exceeds 128 characters." });
+
+            return await _apiClientService.GetClientsAsync(search, number, size, cancellationToken);
+        }
+
+        [HttpGet("{apiClientId:guid}/keys")]
+        [EnableRateLimiting("AdminReadPolicy")]
+        public async Task<ActionResult<ApiClientPage<ApiClientKeySummary>>> GetKeys(
+            Guid apiClientId, [FromQuery] string? pageNumber, [FromQuery] string? pageSize,
+            CancellationToken cancellationToken)
+        {
+            var error = ParsePage(pageNumber, pageSize, out var number, out var size);
+            if (error != null) return error;
+            var page = await _apiClientService.GetKeysAsync(apiClientId, number, size, cancellationToken);
+            if (page == null) return NotFound(new { message = "API client not found." });
+            return page;
+        }
+
+        private BadRequestObjectResult? ParsePage(string? pageNumber, string? pageSize, out int number, out int size)
+        {
+            number = 1;
+            size = 20;
+            if (Request.Query.ContainsKey(nameof(pageNumber)) && (!int.TryParse(pageNumber, out number) || number < 1))
+                return BadRequest(new { message = "Invalid page number." });
+            if (Request.Query.ContainsKey(nameof(pageSize)) && (!int.TryParse(pageSize, out size) || size is < 1 or > 100))
+                return BadRequest(new { message = "Invalid page size." });
+            return null;
+        }
+
         /// <summary>
         /// Creates an external API client and its first API key.
         /// The raw API key is returned only once.
         /// </summary>
+        [EnableRateLimiting("AdminWritePolicy")]
         [HttpPost]
         [ProducesResponseType(typeof(CreateApiClientResponseVM), StatusCodes.Status201Created)]
         public async Task<IActionResult> CreateClient([FromBody] CreateApiClientCommand command, [FromHeader(Name = "X-Step-Up-Proof")] string? proof, CancellationToken cancellationToken)
@@ -57,6 +95,7 @@ namespace ahis.template.api.Controllers.v1
         /// <summary>
         /// Creates an additional key for key rotation.
         /// </summary>
+        [EnableRateLimiting("AdminWritePolicy")]
         [HttpPost("{apiClientId:guid}/keys")]
         [ProducesResponseType(typeof(CreateApiClientKeyResponseVM), StatusCodes.Status201Created)]
         public async Task<IActionResult> CreateKey(Guid apiClientId, [FromBody] CreateApiClientKeyCommand command, [FromHeader(Name = "X-Step-Up-Proof")] string? proof, CancellationToken cancellationToken)
@@ -89,6 +128,7 @@ namespace ahis.template.api.Controllers.v1
             }
         }
 
+        [EnableRateLimiting("AdminWritePolicy")]
         [HttpPost("{apiClientId:guid}/keys/{keyId:guid}/revoke")]
         public async Task<IActionResult> RevokeKey(Guid apiClientId, Guid keyId, [FromBody] RevokeApiClientKeyRequest request, [FromHeader(Name = "X-Step-Up-Proof")] string? proof, CancellationToken cancellationToken)
         {
@@ -109,6 +149,7 @@ namespace ahis.template.api.Controllers.v1
             }
         }
 
+        [EnableRateLimiting("AdminWritePolicy")]
         [HttpPost("{apiClientId:guid}/deactivate")]
         public async Task<IActionResult> DeactivateClient(Guid apiClientId, [FromBody] DeactivateApiClientRequest request, [FromHeader(Name = "X-Step-Up-Proof")] string? proof, CancellationToken cancellationToken)
         {

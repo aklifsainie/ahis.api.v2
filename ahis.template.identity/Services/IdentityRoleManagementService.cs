@@ -16,7 +16,7 @@ namespace ahis.template.identity.Services;
 
 public sealed partial class IdentityRoleManagementService : IIdentityRoleManagementService
 {
-    private static readonly string[] ProtectedRoles = [IdentityRoleNames.Superadmin, IdentityRoleNames.User];
+    private static readonly string[] ProtectedRoles = [IdentityRoleNames.Superadmin];
     private readonly IdentityContext _context; private readonly RoleManager<IdentityRole> _roles; private readonly UserManager<ApplicationUser> _users;
     private readonly ILookupNormalizer _normalizer; private readonly IAccountSecurityProofService _proof; private readonly IIdentityTokenStateService _tokens; private readonly IIdentityRestrictionService _restrictions; private readonly IEffectiveSuperadminLock _effectiveSuperadminLock;
     public IdentityRoleManagementService(IdentityContext context, RoleManager<IdentityRole> roles, UserManager<ApplicationUser> users, ILookupNormalizer normalizer, IAccountSecurityProofService proof, IIdentityTokenStateService tokens, IIdentityRestrictionService restrictions, IEffectiveSuperadminLock effectiveSuperadminLock)

@@ -38,6 +38,8 @@ Use the relevant repository skill in `.agents/skills/`. The repository uses a ri
 
 ## Durable implementation and review rules
 
+Consult the [endpoint authorization matrix](docs/architecture/endpoint-matrix.md) before planning endpoint changes. For every addition, amendment, rename or deletion, update affected rows in the same change or confirm they remain accurate. Recheck all consumers of changed policies, roles, permissions, schemes or service checks. Run `EndpointMatrixTest` and report the matrix review and verification result.
+
 - Use the repository's custom `IMediator`, `IRequest<TResponse>`, and `IRequestHandler<TRequest,TResponse>`—not MediatR.
 - Choose ownership from the closest module example. Keep application persistence contracts in Application and their implementations in Infrastructure; retain Identity workflows in the Identity service boundary.
 - Propagate cancellation where surrounding APIs support it. Use no-tracking reads and tracked mutations when following repository patterns.
